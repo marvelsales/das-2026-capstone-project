@@ -1,0 +1,21 @@
+# fly.toml app configuration file generated for das-2026-capstone-project on 2026-12-04T13:54:43Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'das-2026-capstone-project'
+primary_region = 'iad'
+
+[build]
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+[[vm]]
+  memory = '256mb'
+  cpu_kind = 'shared'
+  cpus = 1
