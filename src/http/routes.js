@@ -1,7 +1,7 @@
 // API routes. Each handler only translates HTTP into a service call and the
 // result back into HTTP. No business rules here.
 //
-// Build 9: who is calling comes from a signed token (Authorization: Bearer ...),
+// Build 7: who is calling comes from a signed token (Authorization: Bearer ...),
 // and each route says which roles may use it.
 
 import { createGuards } from './guards.js';

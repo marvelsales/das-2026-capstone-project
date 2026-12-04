@@ -1,0 +1,72 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Create, manage and publish your events.">
+    <title>Organizer Dashboard | Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css">
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Event Ticketing</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Browse events</a>
+        <a href="/tickets">My tickets</a>
+        <button id="logout-button" type="button">Log out</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="dashboard-heading">
+        <p class="meta">ORGANIZER WORKSPACE</p>
+        <h1>Event Dashboard</h1>
+        <p class="meta">
+          Create events, manage ticket tiers and control publication.
+        </p>
+      </section>
+
+      <p id="dashboard-status" class="status" role="status" aria-live="polite">
+        Loading your dashboard...
+      </p>
+
+      <section class="card">
+        <h2>Create a new event</h2>
+
+        <form id="event-form">
+          <div class="field">
+            <label for="event-title">Event title</label>
+            <input id="event-title" name="title" type="text" required maxlength="120">
+          </div>
+
+          <div class="field">
+            <label for="event-city">City</label>
+            <input id="event-city" name="city" type="text" required maxlength="100">
+          </div>
+
+          <div class="field">
+            <label for="event-venue">Venue</label>
+            <input id="event-venue" name="venue" type="text" required maxlength="150">
+          </div>
+
+          <div class="field">
+            <label for="event-date">Event date and time</label>
+            <input id="event-date" name="startsAt" type="datetime-local" required>
+          </div>
+
+          <button class="primary" type="submit">Create event</button>
+          <p id="event-form-error" class="error" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="dashboard-events">
+        <h2>Your events</h2>
+        <div id="organizer-events" class="event-list"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/js/pages/organizer.js"></script>
+  </body>
+</html>

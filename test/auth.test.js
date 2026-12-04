@@ -1,4 +1,4 @@
-// Build 9: passwords, tokens, signup, login and roles.
+// Build 7: passwords, tokens, signup, login and roles.
 // One test or more for every acceptance criterion of S01 and S13.
 
 import { after, beforeEach, describe, it } from 'node:test';
@@ -8,11 +8,36 @@ import { createMemoryRepository } from '../src/repositories/memory.js';
 import { createSqliteRepository } from '../src/repositories/sqlite.js';
 import { hashPassword, verifyPassword } from '../src/lib/password.js';
 import { signToken, verifyToken } from '../src/lib/token.js';
+import { newId } from '../src/domain/ids.js';
 
 const SECRET = 'test-secret-test-secret';
 
 describe('password hashing', () => {
-  it('verifies the right password and refuses a wrong one', async () => {
+    it('safely refuses malformed scrypt hashes', async () => {
+    assert.equal(await verifyPassword('password', 'scrypt:bad:bad'), false);
+
+    const shortSalt = Buffer.alloc(15).toString('base64');
+    const validLengthKey = Buffer.alloc(64).toString('base64');
+
+    assert.equal(
+      await verifyPassword('password', `scrypt:${shortSalt}:${validLengthKey}`),
+      false
+    );
+
+    const validLengthSalt = Buffer.alloc(16).toString('base64');
+    const shortKey = Buffer.alloc(32).toString('base64');
+
+    assert.equal(
+      await verifyPassword('password', `scrypt:${validLengthSalt}:${shortKey}`),
+      false
+    );
+
+    assert.equal(
+      await verifyPassword('password', 'scrypt:valid:valid:extra'),
+      false
+    );
+  });
+it('verifies the right password and refuses a wrong one', async () => {
     const hash = await hashPassword('correct horse');
     assert.equal(await verifyPassword('correct horse', hash), true);
     assert.equal(await verifyPassword('wrong horse', hash), false);
@@ -69,11 +94,13 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
     let server;
     let baseUrl;
     let nowMs;
+    let repository;
 
     beforeEach(async () => {
       if (server) await new Promise((resolve) => server.close(resolve));
       nowMs = Date.now();
-      server = createTicketingServer({ repository: makeRepository(), authSecret: SECRET });
+      repository = makeRepository();
+      server = createTicketingServer({ repository, authSecret: SECRET });
       await new Promise((resolve, reject) => {
         server.once('error', reject);
         server.listen(0, '127.0.0.1', resolve);
@@ -85,9 +112,10 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
       if (server) await new Promise((resolve) => server.close(resolve));
     });
 
-    async function call(method, path, { token, body } = {}) {
+    async function call(method, path, { token, body, authorization } = {}) {
       const headers = {};
-      if (token) headers.authorization = `Bearer ${token}`;
+      if (authorization !== undefined) headers.authorization = authorization;
+      else if (token) headers.authorization = `Bearer ${token}`;
       if (body !== undefined) headers['content-type'] = 'application/json';
       const response = await fetch(`${baseUrl}${path}`, {
         method,
@@ -97,11 +125,35 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
       return { status: response.status, body: await response.json() };
     }
 
-    const account = (name, role, extra = {}) => ({ name, email: `${name}@example.com`, password: 'password-123', role, ...extra });
-    async function signUp(name, role) {
-      const result = await call('POST', '/api/auth/signup', { body: account(name, role) });
+    const account = (name, role, extra = {}) => ({
+      name,
+      email: `${name}@example.com`,
+      password: 'password-123',
+      role,
+      ...extra,
+    });
+
+    async function signUp(name, role = 'attendee') {
+      const result = await call('POST', '/api/auth/signup', {
+        body: account(name, role),
+      });
+
       assert.equal(result.status, 201);
       return result.body.token;
+    }
+
+    async function createTestAccount(name, role) {
+      const user = {
+        id: newId(),
+        name,
+        email: `${name}@example.com`,
+        role,
+        passwordHash: await hashPassword('password-123'),
+      };
+
+      await repository.insertUser(user);
+
+      return signToken({ sub: user.id, role: user.role }, SECRET);
     }
     const assertError = (result, status, code) => {
       assert.equal(result.status, status);
@@ -140,6 +192,15 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
         assertError(await call('POST', '/api/auth/signup', { body: account('ada', 'admin') }), 400, 'VALIDATION');
       });
 
+      it('does not allow public signup to create organizer or staff accounts', async () => {
+        for (const role of ['organizer', 'staff']) {
+          const result = await call('POST', '/api/auth/signup', {
+            body: account(`public-${role}`, role),
+          });
+
+          assertError(result, 400, 'VALIDATION');
+        }
+      });
       it('rejects an email that is already registered, whatever its capital letters', async () => {
         await signUp('ada', 'attendee');
         const again = await call('POST', '/api/auth/signup', { body: account('ada', 'attendee', { email: 'ADA@example.com' }) });
@@ -176,12 +237,38 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
         const expired = signToken({ sub: 'x', role: 'attendee' }, SECRET, { expiresInSeconds: 60, now: () => nowMs - 3_600_000 });
         assertError(await call('GET', '/api/auth/me', { token: expired }), 401, 'UNAUTHENTICATED');
       });
+
+      it('rejects malformed Authorization headers on routes that allow anonymous visitors', async () => {
+        const organizerToken = await createTestAccount('header-organizer', 'organizer');
+        const { eventId } = await publishedEvent(organizerToken);
+
+        for (const authorization of ['Basic abc123', 'Bearer', 'Bearer    ', 'Bearer token extra']) {
+          const result = await call('GET', `/api/events/${eventId}`, { authorization });
+          assertError(result, 401, 'UNAUTHENTICATED');
+        }
+      });
+      it('rejects correctly signed tokens with missing or invalid user claims', async () => {
+        const invalidTokens = [
+          signToken({ role: 'attendee' }, SECRET),
+          signToken({ sub: '', role: 'attendee' }, SECRET),
+          signToken({ sub: 'user-1' }, SECRET),
+          signToken({ sub: 'user-1', role: 'admin' }, SECRET),
+        ];
+
+        for (const token of invalidTokens) {
+          assertError(
+            await call('GET', '/api/auth/me', { token }),
+            401,
+            'UNAUTHENTICATED',
+          );
+        }
+      });
     });
 
     describe('roles are checked on the server', () => {
       it('an attendee cannot create an event, and an organizer cannot book', async () => {
         const attendee = await signUp('ada', 'attendee');
-        const organizer = await signUp('org', 'organizer');
+        const organizer = await createTestAccount('org', 'organizer');
         const event = { title: 'X', city: 'Lagos', startsAt: '2027-02-01T17:00:00Z' };
         assertError(await call('POST', '/api/events', { token: attendee, body: event }), 403, 'FORBIDDEN');
         assertError(await call('POST', '/api/events', { token: undefined, body: event }), 401, 'UNAUTHENTICATED');
@@ -191,7 +278,7 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
       });
 
       it('a staff account can do neither', async () => {
-        const staff = await signUp('door', 'staff');
+        const staff = await createTestAccount('door', 'staff');
         assertError(await call('POST', '/api/events', { token: staff, body: { title: 'X', city: 'Lagos', startsAt: '2027-02-01T17:00:00Z' } }), 403, 'FORBIDDEN');
         assertError(await call('GET', '/api/bookings', { token: staff }), 403, 'FORBIDDEN');
       });
@@ -199,26 +286,33 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
 
     describe('S13 only your own data', () => {
       it('one organizer cannot edit another organizer\'s event', async () => {
-        const org1 = await signUp('org1', 'organizer');
-        const org2 = await signUp('org2', 'organizer');
+        const org1 = await createTestAccount('org1', 'organizer');
+        const org2 = await createTestAccount('org2', 'organizer');
         const { eventId } = await publishedEvent(org1);
         assertError(await call('POST', `/api/events/${eventId}/unpublish`, { token: org2 }), 403, 'FORBIDDEN');
         assertError(await call('POST', `/api/events/${eventId}/tiers`, { token: org2, body: { name: 'VIP', priceCents: 1, capacity: 1 } }), 403, 'FORBIDDEN');
       });
 
       it('one attendee cannot read another attendee\'s booking', async () => {
-        const organizer = await signUp('org', 'organizer');
+        const organizer = await createTestAccount('org', 'organizer');
         const ada = await signUp('ada', 'attendee');
         const bayo = await signUp('bayo', 'attendee');
         const { tierId } = await publishedEvent(organizer);
         const booking = await call('POST', '/api/bookings', { token: ada, body: { tierId, quantity: 2 } });
         assert.equal(booking.status, 201);
         assertError(await call('GET', `/api/bookings/${booking.body.reference}`, { token: bayo }), 403, 'FORBIDDEN');
+        assertError(await call('POST', `/api/bookings/${booking.body.reference}/pay`, {
+          token: bayo,
+          body: { paymentToken: 'test-card' },
+        }), 403, 'FORBIDDEN');
+        assertError(await call('POST', `/api/bookings/${booking.body.reference}/cancel`, {
+          token: bayo,
+        }), 403, 'FORBIDDEN');
         assert.equal((await call('GET', `/api/bookings/${booking.body.reference}`, { token: ada })).status, 200);
       });
 
       it('the list of bookings holds only the caller\'s own, with the event details', async () => {
-        const organizer = await signUp('org', 'organizer');
+        const organizer = await createTestAccount('org', 'organizer');
         const ada = await signUp('ada', 'attendee');
         const bayo = await signUp('bayo', 'attendee');
         const { tierId } = await publishedEvent(organizer);
@@ -234,8 +328,8 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
       });
 
       it('an organizer sees their own events with drafts, and not other organizers\'', async () => {
-        const org1 = await signUp('org1', 'organizer');
-        const org2 = await signUp('org2', 'organizer');
+        const org1 = await createTestAccount('org1', 'organizer');
+        const org2 = await createTestAccount('org2', 'organizer');
         await publishedEvent(org1);
         await call('POST', '/api/events', { token: org1, body: { title: 'Draft one', city: 'Abuja', startsAt: '2027-03-01T17:00:00Z' } });
         const mine = await call('GET', '/api/my/events', { token: org1 });
@@ -244,7 +338,7 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
       });
 
       it('a draft is visible to its organizer and hidden from everyone else', async () => {
-        const org1 = await signUp('org1', 'organizer');
+        const org1 = await createTestAccount('org1', 'organizer');
         const ada = await signUp('ada', 'attendee');
         const draft = await call('POST', '/api/events', { token: org1, body: { title: 'Draft', city: 'Abuja', startsAt: '2027-03-01T17:00:00Z' } });
         assert.equal((await call('GET', `/api/events/${draft.body.id}`, { token: org1 })).status, 200);
@@ -254,3 +348,5 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
     });
   });
 }
+
+

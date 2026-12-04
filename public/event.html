@@ -1,19 +1,27 @@
+
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="View event details and book tickets securely.">
     <title>Event | Event Ticketing</title>
     <link rel="stylesheet" href="/css/styles.css">
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="/">Event Ticketing</a>
-      <a href="/">All events</a>
+      <nav id="account-nav" aria-label="Account navigation">
+        <a href="/">All events</a>
+        <a href="/login">Sign in</a>
+      </nav>
     </header>
+
     <main id="page">
-      <p role="status" class="status">Loading…</p>
+      <p role="status" class="status">Loading...</p>
     </main>
+
     <script type="module" src="/js/pages/event.js"></script>
   </body>
 </html>

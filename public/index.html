@@ -1,16 +1,25 @@
+
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Discover and book tickets for upcoming events.">
     <title>Event Ticketing</title>
     <link rel="stylesheet" href="/css/styles.css">
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="/">Event Ticketing</a>
-      <a href="/docs">API docs</a>
+      <nav id="account-nav" aria-label="Account navigation">
+        <a href="/login">Sign in / Create account</a>
+        <a href="/tickets">My tickets</a>
+        <a href="/organizer">Organizer dashboard</a>
+        <a href="/docs">API docs</a>
+      </nav>
     </header>
+
     <main>
       <h1>Find an event</h1>
 
@@ -19,14 +28,19 @@
           <label for="q">Search events</label>
           <input id="q" name="q" type="search" placeholder="Title or venue">
         </div>
+
         <div class="field">
           <label for="city">City</label>
-          <select id="city" name="city"><option value="">All cities</option></select>
+          <select id="city" name="city">
+            <option value="">All cities</option>
+          </select>
         </div>
+
         <div class="field">
-          <label for="maxPrice">Maximum price (₦)</label>
+          <label for="maxPrice">Maximum price (&#8358;)</label>
           <input id="maxPrice" name="maxPrice" type="number" min="0" step="100" inputmode="numeric">
         </div>
+
         <div class="field">
           <label for="sort">Sort by</label>
           <select id="sort" name="sort">
@@ -35,12 +49,14 @@
             <option value="availability">Availability</option>
           </select>
         </div>
+
         <button type="submit" class="primary">Apply</button>
       </form>
 
       <p id="status" role="status" class="status"></p>
       <ul id="events" class="event-list"></ul>
     </main>
+
     <script type="module" src="/js/pages/home.js"></script>
   </body>
 </html>

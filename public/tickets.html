@@ -1,0 +1,35 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="View and manage your event bookings.">
+    <title>My Tickets | Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css">
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Event Ticketing</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Browse events</a>
+        <a href="/organizer">Organizer dashboard</a>
+        <button id="logout-button" type="button">Log out</button>
+      </nav>
+    </header>
+
+    <main>
+      <h1>My Tickets</h1>
+      <p class="meta">View your bookings and payment status.</p>
+
+      <p id="tickets-status" class="status" role="status" aria-live="polite">
+        Loading your tickets...
+      </p>
+
+      <ul id="tickets-list" class="event-list"></ul>
+    </main>
+
+    <script type="module" src="/js/pages/tickets.js"></script>
+  </body>
+</html>

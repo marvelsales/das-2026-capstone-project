@@ -11,7 +11,7 @@ if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
 const DEFAULT_DATABASE_PATH = fileURLToPath(new URL('../data/ticketing.db', import.meta.url));
 export const DATABASE_PATH = process.env.DATABASE_PATH || DEFAULT_DATABASE_PATH;
 
-// Build 9: the secret that signs login tokens. Set AUTH_SECRET to a long random
+// Build 7: the secret that signs login tokens. Set AUTH_SECRET to a long random
 // string (at least 16 characters) and never commit it. If it is not set, the
 // server makes a random one each time it starts, so everyone is logged out on
 // a restart.

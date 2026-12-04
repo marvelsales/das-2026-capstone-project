@@ -6,9 +6,9 @@
 -- in the JavaScript cannot store a booking for a tier that does not exist, or
 -- sell more seats than a tier has.
 
--- Build 9: people sign up with an email and password. The password is stored
+-- Build 7: people sign up with an email and password. The password is stored
 -- only as a scrypt hash, never as text. connection.js adds password_hash to a
--- database made before Build 9.
+-- database made before Build 7.
 CREATE TABLE IF NOT EXISTS users (
   id             TEXT PRIMARY KEY,
   name           TEXT,

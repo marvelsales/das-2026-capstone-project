@@ -1,4 +1,4 @@
-// Build 9: signed tokens (HS256, the same format as a JWT) with node:crypto.
+// Build 7: signed tokens (HS256, the same format as a JWT) with node:crypto.
 //
 // A token is three base64url parts joined by dots:  header.payload.signature
 // The server signs the first two parts with a secret only it knows. Anyone can

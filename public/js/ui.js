@@ -23,7 +23,7 @@ export function clear(node) {
 // The only place money is formatted. Amounts are whole cents: 250000 -> ₦2,500
 export function formatMoney(cents) {
   const naira = cents / 100;
-  return '₦' + naira.toLocaleString('en-NG', {
+  return '\u20A6' + naira.toLocaleString('en-NG', {
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   });

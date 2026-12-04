@@ -44,3 +44,15 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
 - **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
 
+
+## Build 7
+
+### Prompt 1: Build 7 prompt (docs/build-7.md)
+- **What I asked:** Implement attendee signup and login with salted password hashes and signed expiring tokens, server-side attendee/organizer/staff role checks, private user data, and frontend pages connected to the real API.
+- **What came back:** Authentication services and token/password utilities, authorization guards, SQLite user support, API integration, login/session handling, My Tickets and Organizer Dashboard pages, and authentication tests.
+- **What was wrong (or "nothing"):** The initial public signup flow allowed privileged roles, and the initial guard did not validate the token subject and role claims or reject every malformed Authorization header. These were corrected. The course requirements were followed: public signup creates attendees, and unauthorized access to another user's data returns `FORBIDDEN`.
+
+### Prompt 2: Build 7 security review and corrections
+- **What I asked:** Review the authentication, authorization, account privacy, frontend integration, and seed-script changes against the Build 7 requirements; identify security gaps and verify the fixes.
+- **What came back:** A review identified gaps in public role assignment, token claim validation, and malformed Authorization header handling. Additional tests were added for these cases, and the seed script was adjusted to preserve existing records and avoid duplicate demo accounts/events. Privacy tests also verify that another attendee cannot read, pay for, or cancel someone else's booking.
+- **What was wrong (or "nothing"):** The review initially referred to an outdated authentication route location; the actual routes are in `src/http/routes.js`. The security findings were checked against the source and corrected. The full automated suite passed with 200 tests, and the seed script passed two consecutive runs on a separate test database. Manual browser checks were completed on Home, Event Details, Login, My Tickets, and Organizer Dashboard at 390-by-844 mobile and desktop sizes. These were manual checks, not automated responsive tests.

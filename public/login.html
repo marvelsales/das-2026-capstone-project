@@ -1,0 +1,70 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Sign in or create an account for Event Ticketing.">
+    <title>Login and Sign Up | Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css">
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Event Ticketing</a>
+      <a href="/">Browse events</a>
+    </header>
+
+    <main class="auth-page">
+      <h1>Welcome to Event Ticketing</h1>
+      <p class="meta">Sign in to manage your tickets or create an account to get started.</p>
+
+      <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+
+      <section class="auth-layout" aria-label="Account access">
+        <section class="card auth-panel">
+          <h2>Sign in</h2>
+          <form id="login-form">
+            <div class="field">
+              <label for="login-email">Email address</label>
+              <input id="login-email" name="email" type="email" autocomplete="email" required>
+            </div>
+
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+
+            <button class="primary" type="submit">Sign in</button>
+            <p id="login-error" class="error" role="alert"></p>
+          </form>
+        </section>
+
+        <section class="card auth-panel">
+          <h2>Create an account</h2>
+          <form id="signup-form">
+            <div class="field">
+              <label for="signup-name">Full name</label>
+              <input id="signup-name" name="name" type="text" autocomplete="name" required>
+            </div>
+
+            <div class="field">
+              <label for="signup-email">Email address</label>
+              <input id="signup-email" name="email" type="email" autocomplete="email" required>
+            </div>
+
+            <div class="field">
+              <label for="signup-password">Password (at least 8 characters)</label>
+              <input id="signup-password" name="password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required>
+            </div>
+
+            <button class="primary" type="submit">Create account</button>
+            <p id="signup-error" class="error" role="alert"></p>
+          </form>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/js/pages/login.js"></script>
+  </body>
+</html>

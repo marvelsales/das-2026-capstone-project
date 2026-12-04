@@ -14,7 +14,8 @@
 import { DATABASE_PATH } from '../src/config.js';
 import { openDatabase } from '../src/db/connection.js';
 import { createSqliteRepository } from '../src/repositories/sqlite.js';
-import { createAuthService } from '../src/services/authService.js';
+import { hashPassword } from '../src/lib/password.js';
+import { newId } from '../src/domain/ids.js';
 import { createEventService } from '../src/services/eventService.js';
 import { addBulkEvents, countBulkEvents } from './lib/bulkEvents.js';
 
@@ -59,20 +60,36 @@ const EVENTS = [
 const db = openDatabase(DATABASE_PATH);
 const repository = createSqliteRepository({ db });
 try {
-  // The secret only matters for tokens, and the seed does not use them.
-  const auth = createAuthService({ repository, authSecret: 'seed-script-not-used-for-tokens' });
+  // Demo accounts are provisioned locally, not through public signup.
   const ids = {};
   for (const user of DEMO_USERS) {
     const found = await repository.findUserByEmail(user.email);
-    ids[user.role] = found ? found.id : (await auth.signup({ ...user, password: DEMO_PASSWORD })).user.id;
-    console.log(`${found ? 'Have' : 'Added'} ${user.role}: ${user.email}`);
+
+    if (found && found.role !== user.role) {
+      throw new Error(`Demo account ${user.email} exists with the wrong role.`);
+    }
+
+    if (found) {
+      ids[user.role] = found.id;
+      console.log(`Have ${user.role}: ${user.email}`);
+    } else {
+      const created = {
+        id: newId(),
+        ...user,
+        passwordHash: await hashPassword(DEMO_PASSWORD),
+      };
+
+      await repository.insertUser(created);
+      ids[user.role] = created.id;
+      console.log(`Added ${user.role}: ${user.email}`);
+    }
   }
   const ORGANIZER = ids.organizer;
 
   const existing = await repository.listEvents();
   if (existing.length > 0) {
     console.log(`${DATABASE_PATH} already has ${existing.length} event(s), so no events were added.`);
-    console.log('Events from before Build 9 belong to a user nobody can log in as. To get demo-owned events, stop the server and delete the data/ticketing.db file, then run the seed again.');
+    console.log('This database already contains events. Existing records were left unchanged. Use a separate empty database if you need a fresh demo dataset.');
   } else {
     const events = createEventService({ repository });
     for (const { event, tiers } of EVENTS) {
